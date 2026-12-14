@@ -1,0 +1,365 @@
+<!-- ... existing code ... -->
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur rounded-2xl p-4 border border-slate-200 shadow-sm no-print">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-xl bg-coral-100 text-coral-700 text-xs font-extrabold">STEP 3</span>
+              <span class="font-bold text-slate-700 text-sm sm:text-base">나만의 꿈 탐색 결과 카드가 완성되었어요!</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="https://padlet.com/thethe3781/padlet-kctry87o2goq49op" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shadow-sm transition">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+                <span>선생님 패들렛 열기</span>
+              </a>
+              <button type="button" id="copyResultBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-mint-600 hover:bg-mint-700 text-white text-sm font-bold shadow-sm transition">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>결과 글 복사하기</span>
+              </button>
+              <button type="button" id="printResultBtn" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold shadow-sm transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>인쇄 · PDF 저장</span>
+              </button>
+            </div>
+          </div>
+<!-- ... existing code ... -->
+          <!-- (2) 나에게 딱 맞는 미래 직업 3가지 -->
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <h3 class="font-display text-xl sm:text-2xl text-slate-800 flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-coral-100 text-coral-700 flex items-center justify-center text-lg">2</span>
+                <span>패들렛 직업 70선 중 나에게 딱 맞는 직업 3가지</span>
+              </h3>
+              <button type="button" id="togglePadletListBtn" class="no-print self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs sm:text-sm font-bold transition">
+                <i data-lucide="list" class="w-4 h-4 text-amber-600"></i>
+                <span>전체 패들렛 직업 70선 미리보기</span>
+              </button>
+            </div>
+
+            <!-- 전체 패들렛 직업 70선 접이식 패널 -->
+            <div id="padletListPanel" class="hidden mb-5 p-4 sm:p-5 rounded-2xl bg-amber-50/80 border border-amber-200 no-print">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <p class="text-xs sm:text-sm font-bold text-amber-950">
+                  아래 70가지 직업 중에서 내 강점과 가장 잘 어울리는 3가지가 선정되었어요! (클릭하면 직업 이름이 복사돼요)
+                </p>
+                <a href="https://padlet.com/thethe3781/padlet-kctry87o2goq49op" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-1 text-xs font-extrabold text-teal-700 hover:underline">
+                  <span>패들렛에서 전체 영상 보기</span>
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
+              <div id="allPadletJobsGrid" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-1">
+                <!-- 70개 직업 배지 동적 렌더링 -->
+              </div>
+            </div>
+
+            <div id="jobsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <!-- 동적 직업 카드 3개 삽입 -->
+            </div>
+          </div>
+<!-- ... existing code ... -->
+  <script>
+    // =========================================================================
+    // 1. 전역 상태 및 DOM 요소 참조
+    // =========================================================================
+    const apiKey = ""; // 런타임 환경에서 자동 주입됨
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+    const PADLET_URL = "https://padlet.com/thethe3781/padlet-kctry87o2goq49op";
+
+    // 선생님이 제공한 패들렛 직업 70선 (중복 제거 완료)
+    const PADLET_JOBS = [
+      "대형트럭 운전사", "5급 공무원", "축산물품질평가사", "작가", "챗봇 서비스 개발자",
+      "화장품 회사", "해녀", "햄버거 메뉴 개발자", "게임회사 아트 팀장", "한국어 교사",
+      "통역사", "패션 모델", "속옷회사 CEO", "로봇 개발자", "파일럿/부동산 중개인",
+      "웹툰작가", "건강기능식품회사 영업사원", "공항철도 기관사", "우체국 집배원", "아파트 인테리어 디자이너",
+      "버스 기사", "제철소 엔지니어", "회계사", "교도관", "가발 디자이너",
+      "신약연구원", "라이브커머스 PD", "소아 치과의사", "노무사", "약사",
+      "호텔 셰프(요리사)", "MBC 해외 기자(미국)", "장례 지도사", "캐릭터 디자이너", "레고회사 마케터",
+      "패션MD", "롯데월드 퍼레이드 기획감독", "주류회사 영업팀장", "형사전문 변호사", "영화 마케터",
+      "콘텐츠 매니저", "중장비 오퍼레이터", "9급 공무원", "해양경찰", "광고회사 아트디렉터",
+      "기상청 예보관", "레고회사 직원", "장보고 과학기지 연구원", "떡볶이집 사장", "방송국 PD",
+      "백화점 지원팀", "수의사", "증권회사 애널리스트", "목수", "라면 연구원",
+      "초등교사", "카페 사장", "화장품 개발자", "자동차 연구원", "헤어디자이너",
+      "교통경찰", "IT엔지니어", "소방관", "은행원", "스타일리스트",
+      "파일럿", "역사 강사", "타이어 디자이너", "현대 카드 대리", "SK에너지 사원"
+    ];
+
+    const state = {
+      imageBase64: null,
+      imageMimeType: "image/jpeg",
+      lastAnalysis: null,
+      loadingTimer: null
+    };
+<!-- ... existing code ... -->
+      jobsContainer: document.getElementById("jobsContainer"),
+      togglePadletListBtn: document.getElementById("togglePadletListBtn"),
+      padletListPanel: document.getElementById("padletListPanel"),
+      allPadletJobsGrid: document.getElementById("allPadletJobsGrid"),
+      artObjectHint: document.getElementById("artObjectHint"),
+      musicVideoHint: document.getElementById("musicVideoHint"),
+<!-- ... existing code ... -->
+    // 태블릿 고해상도 사진을 초경량 규격(최대 768px, JPEG 0.72)으로 즉시 압축하여 전송 속도 극대화
+    function resizeImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const MAX_SIZE = 768;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > MAX_SIZE || height > MAX_SIZE) {
+              if (width > height) {
+                height = Math.round((height * MAX_SIZE) / width);
+                width = MAX_SIZE;
+              } else {
+                width = Math.round((width * MAX_SIZE) / height);
+                height = MAX_SIZE;
+              }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+            const base64 = dataUrl.split(",")[1];
+            resolve({ dataUrl, base64, mimeType: "image/jpeg" });
+          };
+          img.onerror = () => reject(new Error("이미지를 불러올 수 없어요."));
+          img.src = event.target.result;
+        };
+        reader.onerror = () => reject(new Error("파일을 읽는 중 문제가 생겼어요."));
+        reader.readAsDataURL(file);
+      });
+    }
+<!-- ... existing code ... -->
+          recommendedJobs: {
+            type: "ARRAY",
+            description: "반드시 제공된 패들렛 직업 70선 목록 안에서만 고른 가장 잘 어울리는 직업 3가지",
+            items: {
+              type: "OBJECT",
+              properties: {
+                jobTitle: {
+                  type: "STRING",
+                  description: "패들렛 직업 70선 목록에 있는 정확한 직업명 그대로"
+                },
+                badgeTag: {
+                  type: "STRING",
+                  description: "짧은 수식어 태그 (예: 강점 찰떡 직업, 가치관 연결 직업, 미래 융합 직업)"
+                },
+                reason: {
+                  type: "STRING",
+                  description: "학생의 강점 3가지 및 활동지 성향과 연결한 추천 이유 (초등 6학년 해요체, 간결한 2문장)"
+                },
+                requiredAbilities: {
+                  type: "ARRAY",
+                  items: { type: "STRING" },
+                  description: "이 직업에 꼭 필요한 핵심 능력 3가지 (짧고 명확한 구절)"
+                },
+                smallActionNow: {
+                  type: "STRING",
+                  description: "패들렛 영상 시청 후 6학년인 지금 해볼 수 있는 간단한 탐색 활동 1문장"
+                }
+              },
+              required: ["jobTitle", "badgeTag", "reason", "requiredAbilities", "smallActionNow"]
+            }
+          },
+          projectHints: {
+            type: "OBJECT",
+            properties: {
+              artObjectIdea: {
+                type: "STRING",
+                description: "'내 꿈의 울림, 미래를 그리는 선율' 자아 상징 입체 오브제 조형 아이디어 (2문장 이내)"
+              },
+              musicVideoMood: {
+                type: "STRING",
+                description: "한 컷 음악 영상 색감·선율·악기 추천 (2문장 이내)"
+              }
+            },
+            required: ["artObjectIdea", "musicVideoMood"]
+          }
+        },
+        required: ["encouragementMessage", "worksheetSummary", "recommendedJobs", "projectHints"]
+      };
+    }
+<!-- ... existing code ... -->
+      const systemPrompt = `당신은 초등학교 6학년 학생들의 진로와 예술 프로젝트를 돕는 'AI 꿈 멘토'입니다.
+[핵심 규칙 - 반드시 준수]
+1. 추천 직업 3가지는 반드시 아래 [패들렛 직업 70선] 목록에 있는 이름 그대로만 3개 고르세요. 목록에 없는 직업은 절대 만들거나 변형하지 마세요.
+[패들렛 직업 70선]: ${PADLET_JOBS.join(", ")}
+2. 학생이 직접 입력한 '나의 강점 3가지'를 최우선 단서로 삼고, 활동지 사진의 손글씨(진로흥미탐색, 실과 적성유형, MBTI, 진로인식수준 T점수·구간, 잘하는 점, 보완할 점, 좋은 습관, 도덕적 가치, 관심 직업)를 함께 반영하세요. 사진에서 안 보이는 항목은 "사진에서 잘 보이지 않음"으로 간결히 적으세요.
+3. 초등학교 6학년 눈높이의 따뜻하고 간결한 한국어 '해요체'로, 군더더기 없이 빠르고 명확하게 작성하세요.`;
+<!-- ... existing code ... -->
+      const payload = {
+        contents: [{ role: "user", parts: userParts }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: buildResponseSchema(),
+          temperature: 0.6
+        }
+      };
+<!-- ... existing code ... -->
+    // =========================================================================
+    // 4. 로딩 애니메이션 제어 (빠른 템포)
+    // =========================================================================
+    const loadingSteps = [
+      { pct: 35, msg: "나의 강점 3가지와 활동지 내용을 빠르게 읽고 있어요..." },
+      { pct: 70, msg: "패들렛 직업 70선 중 나에게 딱 맞는 3가지를 고르는 중이에요..." },
+      { pct: 92, msg: "직업별 필요한 능력과 패들렛 연결 카드를 완성하고 있어요!" }
+    ];
+
+    function startLoadingAnimation() {
+      dom.uploadSection.classList.add("hidden");
+      dom.resultSection.classList.add("hidden");
+      dom.loadingSection.classList.remove("hidden");
+      dom.loadingSection.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      let stepIdx = 0;
+      dom.loadingBar.style.width = `${loadingSteps[0].pct}%`;
+      dom.loadingMessage.textContent = loadingSteps[0].msg;
+
+      clearInterval(state.loadingTimer);
+      state.loadingTimer = setInterval(() => {
+        stepIdx = (stepIdx + 1) % loadingSteps.length;
+        dom.loadingBar.style.width = `${loadingSteps[stepIdx].pct}%`;
+        dom.loadingMessage.textContent = loadingSteps[stepIdx].msg;
+      }, 1200);
+    }
+<!-- ... existing code ... -->
+            <div class="pt-2 border-t border-slate-100 space-y-2.5">
+              <div>
+                <div class="text-xs font-extrabold text-indigo-700 mb-1 flex items-center gap-1">
+                  <i data-lucide="footprints" class="w-3.5 h-3.5"></i>
+                  <span>패들렛 탐색 & 지금 해볼 실천</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+                  ${escapeHtml(job.smallActionNow)}
+                </p>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2 no-print">
+                <p class="text-xs text-slate-600 font-bold leading-snug">
+                  📌 패들렛에서 <span class="text-teal-700 font-extrabold">'${escapeHtml(job.jobTitle)}'</span> 영상 카드를 찾아보고 활동지에 정리해 보세요!
+                </p>
+                <div class="flex items-center gap-2">
+                  <a href="${PADLET_URL}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-xs sm:text-sm font-extrabold shadow-xs transition">
+                    <i data-lucide="external-link" class="w-4 h-4 shrink-0"></i>
+                    <span>패들렛에서 영상 보기</span>
+                  </a>
+                  <button type="button" data-copy-job="${escapeHtml(job.jobTitle)}" class="copy-job-btn inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-xl bg-white hover:bg-amber-50 border border-slate-300 text-slate-700 text-xs font-bold transition" title="직업명 복사해서 패들렛 검색에 붙여넣기">
+                    <i data-lucide="copy" class="w-3.5 h-3.5 text-amber-600"></i>
+                    <span>이름 복사</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        dom.jobsContainer.appendChild(card);
+      });
+
+      // 직업 카드 내 '이름 복사' 버튼 이벤트 바인딩
+      dom.jobsContainer.querySelectorAll(".copy-job-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const jobName = btn.getAttribute("data-copy-job");
+          copyPlainText(jobName, `'${jobName}' 이름이 복사되었어요! 패들렛 검색(Ctrl+F)에 붙여넣어 찾아보세요.`);
+        });
+      });
+
+      // (3) 프로젝트 표현 힌트 렌더링
+      const hints = data.projectHints || {};
+      dom.artObjectHint.textContent = hints.artObjectIdea || "-";
+      dom.musicVideoHint.textContent = hints.musicVideoMood || "-";
+
+      // 섹션 표시 및 아이콘 재렌더링
+      dom.uploadSection.classList.remove("hidden");
+      dom.resultSection.classList.remove("hidden");
+      lucide.createIcons();
+      dom.resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+<!-- ... existing code ... -->
+    // =========================================================================
+    // 6. 결과 텍스트 복사 기능 (document.execCommand('copy') 활용)
+    // =========================================================================
+    function copyPlainText(text, successMessage) {
+      dom.clipboardBuffer.value = text;
+      dom.clipboardBuffer.select();
+      dom.clipboardBuffer.setSelectionRange(0, 99999);
+
+      try {
+        document.execCommand("copy");
+        showToast(successMessage);
+      } catch (err) {
+        showToast("복사에 실패했어요. 직접 선택해서 복사해 주세요!");
+      }
+    }
+
+    function copyResultText() {
+      if (!state.lastAnalysis) return;
+      const d = state.lastAnalysis;
+      const s = d.worksheetSummary || {};
+      const studentName = dom.studentNameInput.value.trim();
+
+      let lines = [];
+      lines.push(`[내 꿈의 울림, 미래를 그리는 선율 - AI 진로 탐색 결과]`);
+      if (studentName) lines.push(`이름: ${studentName}`);
+      lines.push(`\n💬 AI 멘토의 응원: ${d.encouragementMessage}`);
+      lines.push(`\n1. 나의 활동지 핵심 요약`);
+      lines.push(`- 나의 강점 3가지: ${(s.strengthsThree || []).join(", ")}`);
+      lines.push(`- 흥미·적성·MBTI: ${s.typesAndMbti}`);
+      lines.push(`- 진로인식 수준: ${s.careerRecognitionLevel}`);
+      lines.push(`- 도덕적 가치: ${s.moralValues}`);
+      lines.push(`- 잘하는 점·좋은 습관: ${s.goodPointsAndHabits}`);
+      lines.push(`- 관심 직업: ${s.targetJobWritten}`);
+
+      lines.push(`\n2. 패들렛 직업 70선 중 나에게 딱 맞는 직업 3가지`);
+      (d.recommendedJobs || []).forEach((job, i) => {
+        lines.push(`\n[${i + 1}] ${job.jobTitle} (${job.badgeTag})`);
+        lines.push(`- 추천 이유: ${job.reason}`);
+        lines.push(`- 필요한 능력: ${(job.requiredAbilities || []).join(" / ")}`);
+        lines.push(`- 탐색 활동: ${job.smallActionNow}`);
+      });
+      lines.push(`\n🔗 선생님 패들렛 주소: ${PADLET_URL}`);
+
+      lines.push(`\n3. 프로젝트 작품 표현 힌트`);
+      lines.push(`- 자아 상징 입체 오브제: ${d.projectHints?.artObjectIdea || ""}`);
+      lines.push(`- 한 컷 음악 영상 선율: ${d.projectHints?.musicVideoMood || ""}`);
+
+      copyPlainText(
+        lines.join("\n"),
+        "결과 내용이 클립보드에 복사되었어요! 패들릿이나 문서에 붙여넣어 보세요."
+      );
+    }
+<!-- ... existing code ... -->
+    dom.toggleEditSummaryBtn.addEventListener("click", () => {
+      dom.editSummaryPanel.classList.toggle("hidden");
+    });
+
+    dom.togglePadletListBtn.addEventListener("click", () => {
+      dom.padletListPanel.classList.toggle("hidden");
+    });
+
+    dom.cancelEditBtn.addEventListener("click", () => {
+      dom.editSummaryPanel.classList.add("hidden");
+    });
+<!-- ... existing code ... -->
+    // 초기 아이콘 활성화 및 패들렛 70선 미리보기 배지 렌더링
+    window.addEventListener("DOMContentLoaded", () => {
+      if (dom.allPadletJobsGrid) {
+        PADLET_JOBS.forEach((job, idx) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 border border-amber-200 text-slate-700 hover:text-teal-800 text-xs font-medium transition";
+          chip.textContent = `${idx + 1}. ${job}`;
+          chip.addEventListener("click", () => {
+            copyPlainText(job, `'${job}' 이름이 복사되었어요! 패들렛에서 검색해 보세요.`);
+          });
+          dom.allPadletJobsGrid.appendChild(chip);
+        });
+      }
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
