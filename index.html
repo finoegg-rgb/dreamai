@@ -728,7 +728,7 @@
       statusBanner.style.display = type === "loading" ? "flex" : "block";
       statusBanner.className = `status-banner status-${type}`;
       if (type === "loading") {
-        statusBanner.innerHTML = `<div class="spinner"></div><span>${message}</span>`;
+        statusBanner.innerHTML = `<div class="spinner"></div><span>${escapeHtml(message)}</span>`;
       } else {
         statusBanner.textContent = message;
       }
@@ -849,17 +849,13 @@
         "",
         ...lastResultData.jobs.map(
           (j, i) =>
-            `${i + 1}. ${j.jobName}
-- 어울리는 이유: ${j.reason}
-- 필요한 능력: ${j.skills.join(", ")}
-- 패들렛 검색어: ${j.jobName} (${PADLET_URL})`
+            `${i + 1}. ${j.jobName}\n- 어울리는 이유: ${j.reason}\n- 필요한 능력: ${j.skills.join(", ")}\n- 패들렛 검색어: ${j.jobName} (${PADLET_URL})`
         ),
         "",
         `[예술 표현 힌트] ${lastResultData.artTip}`
       ];
       try {
-        await navigator.clipboard.writeText(lines.join("
-"));
+        await navigator.clipboard.writeText(lines.join("\n"));
         showToast("결과를 복사했어요!");
       } catch (_) {
         showToast("복사에 실패했어요. 직접 드래그해 복사해 주세요.");
@@ -871,7 +867,7 @@
 
       const promptText = [
         "당신은 대한민국 초등학교 6학년 학생들을 따뜻하게 응원하는 진로·예술 교육 도우미입니다.",
-        "학생이 올린 활동지 사진 속 손글씨(진로흥미탐색 유형, 적성유형, MBTI, 진로인식수준, 잘하는 점, 부족·보완할 점, 좋은 습관, 도덕적 가치, 희망 직업 등)와 아래 [나의 강점 3가지]를 함께 읽고 분석하세요.",
+        "학생이 올린 활동지 사진 속 손글씨(MBTI, 주니어커리어넷 진로흥미탐색 결과/유형, 흥미, 좋은 습관, 잘하는 점, 가치관, 희망 직업 등)와 아래 [나의 강점 3가지]를 함께 읽고 분석하세요.",
         "",
         "[나의 강점 3가지]",
         `1) ${strengths[0] || "(미입력)"}`,
@@ -885,8 +881,7 @@
         "",
         "[허용 직업 목록 70개]",
         PADLET_JOBS.join(", ")
-      ].join("
-");
+      ].join("\n");
 
       const parts = [{ text: promptText }];
       if (imageBase64) {
@@ -958,19 +953,23 @@
       const list = Array.isArray(jobs) ? jobs.slice(0, 3) : [];
       const used = new Set();
       return list.map((item, idx) => {
-        let matched = PADLET_JOBS.find(
-          (pj) => pj === item.jobName || pj.includes(item.jobName) || item.jobName.includes(pj)
-        );
+        const rawName = String(item?.jobName || "").trim();
+        let matched = PADLET_JOBS.find((pj) => pj === rawName);
+        if (!matched && rawName) {
+          matched = PADLET_JOBS.find(
+            (pj) => pj.includes(rawName) || rawName.includes(pj)
+          );
+        }
         if (!matched || used.has(matched)) {
           matched = PADLET_JOBS.find((pj) => !used.has(pj)) || PADLET_JOBS[idx % PADLET_JOBS.length];
         }
         used.add(matched);
-        const skills = Array.isArray(item.skills) && item.skills.length
+        const skills = Array.isArray(item?.skills) && item.skills.length
           ? item.skills.slice(0, 3)
           : ["관찰하고 탐구하는 힘", "서로 소통하는 힘", "끝까지 해내는 힘"];
         return {
           jobName: matched,
-          reason: item.reason || "나의 강점과 흥미가 잘 어우러지는 직업이에요.",
+          reason: item?.reason || "나의 강점과 흥미가 잘 어우러지는 직업이에요.",
           skills
         };
       });
